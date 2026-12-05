@@ -730,3 +730,6 @@ fetch('data.json').then(r => r.json()).then(d => {
   if (!done) { if (!saved) cfg.mode = 'choose'; wizShow(0); }
 }).catch(err => { console.error(err); $('#v-menu').innerHTML = '<div class="empty">Данните не се заредиха. Опреснете страницата.</div>'; });
 }
+
+// инсталируемо приложение: регистрира sw.js (на сайта; в прегледи без поддръжка просто се пропуска)
+try { if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
