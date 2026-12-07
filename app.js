@@ -309,7 +309,7 @@ function drawShop() {
   $('#bd-shop').hidden = !todo.length; $('#bd-shop').textContent = todo.length;
   el.innerHTML = `<div class="daysel" role="group" aria-label="Пазаруване за дни"><button type="button" data-sall="1" aria-pressed="${!shopDays}">Цялата седмица</button>${on.map(d => `<button type="button" data-sday="${d}" aria-pressed="${!!shopDays && shopDays.includes(d)}">${Planner.DAYS[d]}</button>`).join('')}</div>
     ${SO.filter(s => byStore[s]).map(s => { const L = byStore[s].sort((a, c) => a.group.localeCompare(c.group) || c.pay - a.pay), sum = L.reduce((a, l) => a + l.pay, 0);
-      return `<div class="storeh"><span><span class="sq">${esc(s[0])}</span>${esc(s)}</span><span>${eur(sum)}</span></div><div class="seglist">${L.map(line).join('')}</div>`; }).join('')}
+      return `<div class="storeh"><span><span class="sq">${esc(s[0])}</span>${esc(s)}${(D.asof || {})[s] ? `<small class="asof">цени към ${dd(D.asof[s])}</small>` : ''}</span><span>${eur(sum)}</span></div><div class="seglist">${L.map(line).join('')}</div>`; }).join('')}
     ${!todo.length && buy.length ? '<div class="empty">Всичко е купено.</div>' : ''}
     ${done.length ? `<button class="fold" type="button" data-bfold="1" aria-expanded="${boughtOpen}">${icon('check', 'mi')}Вече е купено (${done.length}) · ${eur(paid)}${icon(boughtOpen ? 'up' : 'down', 'chv')}</button>${boughtOpen ? `<div class="seglist">${done.map(line).join('')}</div>` : ''}` : ''}
     ${home.length ? `<div class="storeh sm"><span>${icon('home', 'mi')}Имате вкъщи · не се купуват</span></div><div class="seglist">${home.map(l => `<div class="li noc"><span class="nm">${esc(l.name)}</span><span></span>
@@ -317,7 +317,7 @@ function drawShop() {
         <span class="ac end"><button class="btn ghost sm" type="button" data-buyagain="${esc(l.id)}">${icon('list', 'bi')}Купи</button></span></div>`).join('')}</div>` : ''}
     <div class="card tot"><span class="t">Общо</span><span class="t">${eur(sb.total)}</span>${paid ? `<span>Купено</span><span>${eur(paid)}</span><span class="t">Остава да платите</span><span class="t">${eur(sb.total - paid)}</span>` : ''}
       <span>Изяждате от това</span><span>${eur(sb.total - sb.waste)}</span><span>Остават вкъщи продукти за</span><span>${eur(sb.waste)}</span></div>
-    ${info(`${shopDays ? 'Само за ястията в избраните дни. ' : ''}${esc(D.cities[cfg.city].name)} · цени към ${esc(D.date.split('-').reverse().join('.'))}. Началото на промоцията е по архивите от ${D.days.map(dd).join(' и ')}; докога е, не е в данните. „Имам го“ премества продукта в „У дома“.`)}
+    ${info(`${shopDays ? 'Само за ястията в избраните дни. ' : ''}${esc(D.cities[cfg.city].name)} · цени към ${esc(D.date.split('-').reverse().join('.'))}. Началото на промоцията е по архивите от ${dd(D.days[0])} до ${dd(D.days[D.days.length - 1])}; докога е, не е в данните.${Object.keys(D.asof || {}).length ? ' ' + Object.entries(D.asof).map(([c, d]) => `${esc(c)}: няма данни в последните архиви, цените са към ${dd(d)}.`).join(' ') : ''} „Имам го“ премества продукта в „У дома“.`)}
     <button class="btn line full" type="button" id="copy">Копирай некупеното</button>${done.length ? '<button class="btn ghost full" type="button" id="unbuy">Изчисти отметките</button>' : ''}`;
 }
 // what the week needs of each product (for "at home")
