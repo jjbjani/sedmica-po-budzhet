@@ -1,6 +1,6 @@
 // Пази приложението в телефона, за да се отваря и без интернет.
 // При всяко качване на нови файлове смени VERSION, за да се изтеглят наново.
-const VERSION = 'v3-2026-12-07';
+const VERSION = 'v4-2026-12-08';
 const CORE = ['./', 'index.html', 'app.js', 'planner.js', 'data.json', 'manifest.json'];
 const IMGS = ['img/appl.jpg', 'img/appl2.jpg', 'img/diet_head.jpg', 'img/dis_cabbage.jpg', 'img/dis_fish.jpg', 'img/dis_lentils.jpg', 'img/dis_mince.jpg', 'img/dis_mushrooms.jpg', 'img/dis_pepper.jpg', 'img/dis_pork.jpg', 'img/dis_zucchini.jpg', 'img/home_head.jpg', 'img/kcal_head.jpg', 'img/logo.svg', 'img/mode_auto.png', 'img/mode_choose.png', 'img/prod_head.jpg', 'img/set_adult.png', 'img/set_head.jpg', 'img/set_kid.png', 'img/shop_head.jpg', 'img/table.jpg', 'img/th_appl.jpg', 'img/th_diet.jpg', 'img/th_home.jpg', 'img/th_kcal.jpg', 'img/th_prod.jpg', 'img/th_shop.jpg', 'img/w1.jpg', 'img/w2.jpg', 'img/w3.jpg', 'img/w5.jpg', 'img/w6.jpg', 'img/x_dessert.png', 'img/x_prep.png', 'img/x_salad.png', 'img/icons/apple-touch-icon.png', 'img/icons/favicon-32.png', 'img/icons/favicon.svg', 'img/icons/icon-192.png', 'img/icons/icon-512.png', 'img/icons/maskable-192.png', 'img/icons/maskable-512.png'];
 
