@@ -102,14 +102,15 @@ function toggleFav(id) {
 }
 
 // how = 'keep' restrictions changed: every dish that still fits stays | 'choices' confirmed and chosen stay
-//       'again' a new week: only confirmed stay | 'restore' the saved week
+//       'again' a new week: only confirmed stay | 'fresh' a new week from scratch, other dishes than last week | 'restore' the saved week
 function run(how, savedSnap) {
   const prev = savedSnap || snap(), lockKey = {};
   for (const k in prev) { const x = prev[k];
     if (x.k === undefined) continue;
     if (how === 'restore' || how === 'keep' || (how === 'choices' && (x.c || x.ch)) || (how === 'again' && x.c)) lockKey[k] = x.k; }
   if (!cfg.days.some(Boolean) || !Object.values(cfg.meals).some(Boolean)) { res = { error: 'Изберете поне един ден и едно хранене в „План“.' }; return render(); }
-  const banK = {}; if (how !== 'again') for (const k in prev) if (prev[k].ban || prev[k].no) banK[k] = [...(prev[k].ban || []), ...(prev[k].no || [])];
+  const banK = {}; if (how === 'fresh') { for (const k in prev) if (prev[k].k != null && prev[k].k >= 0) banK[k] = [prev[k].k]; }
+  else if (how !== 'again') for (const k in prev) if (prev[k].ban || prev[k].no) banK[k] = [...(prev[k].ban || []), ...(prev[k].no || [])];
   const banI = sl => { const b = {}; sl.forEach((s, i) => { if (banK[s.key]) b[i] = banK[s.key]; }); return b; };
   let c;
   const go = (cc, o) => Planner.plan(D, cc, Object.assign({ seed, lockKey, ban: banI(Planner.slots(cc)) }, o));
@@ -120,7 +121,7 @@ function run(how, savedSnap) {
     const n = res.slots.length, low = Planner.plan(D, Object.assign({}, c, { tier: 'cheap', cheapest: true, budget: 1e6, vibes: [], target: null, favDays: [] }), { seed: 3, runs: 3, iters: Math.min(4000, 300 * n) });
     if (!low.error && res.bill.total > cfg.budget && low.bill.total < res.bill.total && !Object.keys(lockKey).length) { res = low; res.tierUsed = 'cheap'; }
     res.floor = low.error ? res.bill.total : Math.min(low.bill.total, res.bill.total);
-    unsnap(prev); if (how === 'again') { chosen = {}; nope = {}; ban = {}; }
+    unsnap(prev); if (how === 'again' || how === 'fresh') { chosen = {}; nope = {}; ban = {}; } if (how === 'fresh') confirmed = {};
   }
   refreshOpts(true); render();
 }
@@ -500,22 +501,31 @@ function openRecipe(i) {
 // ---- new week: normal, all favourites, or chosen days from favourites; leftovers can go to "at home"
 function openNewWeek() {
   const fl = favList(), lefts = res.error ? [] : res.bill.lines.filter(l => l.left > 1e-6 && l.kind !== 'pantry');
-  $('#dlgb').innerHTML = `<h2 id="dlgt">Нова седмица</h2><p class="sub">Потвърдените ястия остават. Останалите се избират наново.</p>
+  $('#dlgb').innerHTML = `<h2 id="dlgt">Нова седмица</h2><p class="sub">Ново меню с други ястия, нов списък за покупки, отметките се изчистват.</p>
+    <h3 class="nwh">За кои дни</h3><div class="chips" id="nwon">${Planner.DAYS.map((l, i) => chip('nwon', 'checkbox', i, l, cfg.days[i])).join('')}</div>
+    <h3 class="nwh">Хранения</h3><div class="chips">${[['breakfast', 'Закуска'], ['lunch', 'Обяд'], ['dinner', 'Вечеря']].map(([k, l]) => chip('nwml', 'checkbox', k, l, cfg.meals[k])).join('')}</div>
+    <h3 class="nwh">Ястия</h3>
     <div style="display:grid;gap:8px;margin:12px 0">${chip('nw', 'radio', 'normal', 'Обикновена седмица', true, 'cbx')}
       ${chip('nw', 'radio', 'all', `Цялата седмица от любими (${fl.length})`, false, 'cbx')}${chip('nw', 'radio', 'days', 'Някои дни само от любими', false, 'cbx')}</div>
-    <div class="chips" id="nwdays" hidden>${Planner.DAYS.map((l, i) => cfg.days[i] ? chip('nwd', 'checkbox', i, l, false) : '').join('')}</div>
+    <div class="chips" id="nwdays" hidden>${Planner.DAYS.map((l, i) => chip('nwd', 'checkbox', i, l, false)).join('')}</div>
     ${fl.length < 3 ? info(`Имате ${fl.length} любими. Ястие става любимо, когато го потвърдите ${FAV_AT} пъти, или с ♥ в рецептата. С по-малко от 3 любими за хранене любимите се предпочитат, а останалото е обикновено меню.`) : ''}
+    ${Object.keys(confirmed).length ? `<div class="row" style="margin-top:10px"><span><b>Запази потвърдените ястия</b><small>${Object.keys(confirmed).length} ястия остават същите</small></span>${tog('nwkeep', false, 'Запази потвърдените ястия')}</div>` : ''}
     ${lefts.length ? `<div class="row" style="margin-top:10px"><span><b>Остатъците → в „Налични“</b><small>${lefts.length} продукта от тази седмица</small></span>${tog('nwleft', true, 'Остатъците в Налични')}</div>` : ''}
+    <p class="nwwarn" id="nwwarn" hidden>Изберете поне един ден и едно хранене.</p>
     <div class="grid2" style="margin-top:14px"><button class="btn ghost" type="button" id="close">Отказ</button><button class="btn" type="button" id="nwgo">Направи</button></div>`;
   $('#dlg').classList.add('on');
 }
 function newWeek() {
   const v = document.querySelector('#dlg input[name=nw]:checked').value, ds = [...document.querySelectorAll('#dlg input[name=nwd]:checked')].map(i => +i.value);
   const tl = document.querySelector('#dlg input[name=nwleft]');
+  const on = [...document.querySelectorAll('#dlg input[name=nwon]:checked')].map(i => +i.value), ml = [...document.querySelectorAll('#dlg input[name=nwml]:checked')].map(i => i.value);
+  if (!on.length || !ml.length) { const w = $('#nwwarn'); if (w) w.hidden = false; return; }
+  cfg.days = Planner.DAYS.map((_, i) => on.includes(i)); for (const k of ['breakfast', 'lunch', 'dinner']) cfg.meals[k] = ml.includes(k);
   if (tl && tl.checked) for (const l of res.bill.lines) if (l.left > 1e-6 && l.kind !== 'pantry' && cfg.stock[l.id] !== null) cfg.stock[l.id] = (cfg.stock[l.id] || 0) + l.left;
-  cfg.favDays = v === 'all' ? cfg.days.map((x, i) => x ? i : -1).filter(i => i >= 0) : v === 'days' ? ds : [];
+  cfg.favDays = v === 'all' ? cfg.days.map((x, i) => x ? i : -1).filter(i => i >= 0) : v === 'days' ? ds.filter(i => cfg.days[i]) : [];
   save(); $('#dlg').classList.remove('on');
-  seed += 101; wid += 1; bought = {}; run('again'); show('menu');
+  const keep = document.querySelector('#dlg input[name=nwkeep]');
+  seed += 101; wid += 1; bought = {}; shopDays = null; run(keep && keep.checked ? 'again' : 'fresh'); show('menu'); window.scrollTo(0, 0);
 }
 
 // ---- first visit: six questions
