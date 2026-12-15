@@ -1,0 +1,48 @@
+name: Обновяване на цените
+
+on:
+  schedule:
+    - cron: '17 8 * * *'     # всеки ден в 10:17 българско време (8:17 UTC)
+    - cron: '17 15 * * *'    # и в 17:17, ако архивът е качен по-късно
+  workflow_dispatch:          # бутон "Run workflow" за ръчно пускане
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: update-prices
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Библиотеки
+        run: pip install pandas
+
+      - name: Сваляне и изчисляване на новите цени
+        run: python tools/update.py
+
+      - name: Записване, ако има нови цени
+        run: |
+          if git diff --quiet; then
+            echo "Няма промени."
+            exit 0
+          fi
+          DAY=$(python -c "import json;print(json.load(open('data.json'))['date'])")
+          git config user.name "price-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data.json sw.js tools/state
+          git commit -m "Цени към $DAY"
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
+        env:
+          GH_TOKEN: ${{ github.token }}
