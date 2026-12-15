@@ -447,9 +447,9 @@ function drawSub() {
   if (sub === 'favs') { const fl = favList(), cn = favCounts(), q = favQ.trim().toLowerCase();
     const all = D.recipes.filter(r => !q || r.n.toLowerCase().includes(q)).sort((a, b) => fl.includes(b.id) - fl.includes(a.id) || a.n.localeCompare(b.n));
     const T = { breakfast: 'закуска', main: 'основно', side: 'салата', dessert: 'десерт' };
-    body = `${info(`Натиснете ♥, за да добавите или махнете рецепта. Ястие става любимо и само, когато го потвърдите ${FAV_AT} пъти. Любими сега: ${fl.length}.`)}
+    body = `${info(`Натиснете името, за да видите рецептата, или ♥, за да я добавите или махнете. Ястие става любимо и само, когато го потвърдите ${FAV_AT} пъти. Любими сега: ${fl.length}.`)}
       <input class="inp" id="fq" type="search" placeholder="Търсете рецепта…" value="${esc(favQ)}" autocomplete="off" aria-label="Търсете рецепта">
-      <div class="seglist">${all.map(r => { const on = fl.includes(r.id); return `<div class="li noc fav"><span class="nm">${esc(r.n)}<small>${r.fest ? 'празнично' : T[r.m]} · ${r.t} мин${cn[r.id] ? ` · потвърдена ${cn[r.id]}×` : ''}</small></span>
+      <div class="seglist">${all.map(r => { const on = fl.includes(r.id); return `<div class="li noc fav"><button class="nm recv" type="button" data-recview="${esc(r.id)}" aria-label="Виж рецептата: ${esc(r.n)}">${esc(r.n)}<small>${r.fest ? 'празнично' : T[r.m]} · ${r.t} мин${cn[r.id] ? ` · потвърдена ${cn[r.id]}×` : ''} · <u>виж рецептата</u></small></button>
         <button class="hb${on ? ' on' : ''}" type="button" data-togfav="${esc(r.id)}" aria-pressed="${on}" aria-label="${on ? 'Махни от любими' : 'Добави в любими'}: ${esc(r.n)}">${on ? '♥' : '♡'}</button></div>`; }).join('')}</div>`; }
   el.innerHTML = `<h1 class="title">${p.t}</h1>${p.img ? hero(p.img, p.t) : ''}${body}${sub === 'favs' ? '' : '<div class="sticky"><button class="btn full" type="button" id="subsave">✓ Запази промените</button></div>'}`;
 }
@@ -485,8 +485,11 @@ function saveSub() {
   show('set');
 }
 
-function openRecipe(i) {
-  const m = res.meals[i], r = D.recipes[m.recipe], f = Planner.recipeFacts(D, r), k = m.cookFor / (r.sv || 4), fav = favList().includes(r.id), cn = favCounts()[r.id] || 0;
+let recView = null;   // recipe opened from Settings → Favourites (not from the menu)
+function openRecipe(i, rid) {
+  recView = rid || null;
+  const r = rid ? D.recipes[ridx(rid)] : D.recipes[res.meals[i].recipe], m = rid ? { cookFor: r.sv || 4 } : res.meals[i];
+  const f = Planner.recipeFacts(D, r), k = m.cookFor / (r.sv || 4), fav = favList().includes(r.id), cn = favCounts()[r.id] || 0;
   const q = (id, v) => { const u = D.ingredients[id].u, x = v * k; return u === 'pc' ? Math.ceil(x) + ' бр.' : Math.round(x * 1000) + (u === 'l' ? ' мл' : ' г'); };
   $('#dlgb').innerHTML = `<h2 id="dlgt">${esc(r.n)}</h2>
     <div class="facts"><span>${r.t} мин.</span><span>${esc(r.cu)} кухня</span><span>${Math.round(f.kcal)} kcal · ${Math.round(f.p)} г протеин на порция</span></div>
@@ -496,7 +499,8 @@ function openRecipe(i) {
     <ul>${Object.entries(r.ing).map(([id, v]) => `<li>${esc(D.ingredients[id].n)} — ${q(id, v)}</li>`).join('')}</ul>
     <h3>Приготвяне</h3><ol>${r.st.map(s => `<li>${esc(s)}</li>`).join('')}</ol>
     <button class="btn full" type="button" id="close">Затвори</button>`;
-  $('#dlg').classList.add('on'); $('#close').focus();
+  $('#dlg').classList.add('on'); $('#close').focus({ preventScroll: true });
+  for (const el of [$('#dlg'), $('#dlgb'), $('#dlgb').parentElement]) if (el) el.scrollTop = 0;
 }
 // ---- new week: normal, all favourites, or chosen days from favourites; leftovers can go to "at home"
 function openNewWeek() {
@@ -699,13 +703,15 @@ function wire() {
     if (st) { const k = st.dataset.st, [lo, hi, sp] = STEP[k]; dr[k] = Math.max(lo, Math.min(hi, dr[k] + sp * +st.dataset.d)); if (k === 'tk' || k === 'tp') dr.target = { kcal: dr.tk, protein: dr.tp }; const y = window.scrollY; drawSub(); window.scrollTo(0, y); }
     if (ad) { dr.dislikes.push(ad.dataset.adddis); drawSub(); }
     if (tf) { toggleFav(tf.dataset.togfav); const y = window.scrollY; drawSub(); window.scrollTo(0, y); render(); }
+    const rv = g('recview'); if (rv) openRecipe(null, rv.dataset.recview);
     if (e.target.id === 'subsave') saveSub();
   });
   // dialogs
   $('#dlg').addEventListener('click', e => {
     if (e.target.id === 'dlg' || e.target.id === 'close') return $('#dlg').classList.remove('on');
     if (e.target.id === 'nwgo') return newWeek();
-    const f = e.target.closest('[data-fav]'); if (f) { toggleFav(f.dataset.fav); const i = res.meals.findIndex(m => m.recipe !== Planner.NONE && D.recipes[m.recipe].id === f.dataset.fav); render(); if (i >= 0) openRecipe(i); }
+    const f = e.target.closest('[data-fav]'); if (f && recView) { const id = f.dataset.fav; toggleFav(id); if (view === 'sub') drawSub(); openRecipe(null, id); return; }
+    if (f) { toggleFav(f.dataset.fav); const i = res.meals.findIndex(m => m.recipe !== Planner.NONE && D.recipes[m.recipe].id === f.dataset.fav); render(); if (i >= 0) openRecipe(i); }
   });
   $('#dlg').addEventListener('change', e => { if (e.target.name === 'nw') $('#nwdays').hidden = e.target.value !== 'days'; });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#dlg').classList.remove('on'); closeSheet(); } });
