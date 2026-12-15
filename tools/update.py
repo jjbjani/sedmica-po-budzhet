@@ -97,6 +97,17 @@ def main():
             if b: zips[d.isoformat()] = b
             d += datetime.timedelta(days=1)
     days = sorted(k for k in zips if k > data['date'])
+    # recipes, products or pack sizes changed (new files in tools/): rebuild the current day even without new prices
+    import hashlib
+    code = hashlib.sha1(b''.join(open(os.path.join(T, f), 'rb').read() for f in sorted(os.listdir(T))
+                                 if f.endswith('.py') and f != 'update.py')).hexdigest()
+    codef = os.path.join(S, 'code_hash.txt')
+    changed = (open(codef).read().strip() if os.path.exists(codef) else '') != code
+    if not days and changed:
+        b = zips.get(data['date']) or download(data['date'])
+        if b is None: raise SystemExit(f"Рецептите са променени, но архивът за {data['date']} не може да се свали.")
+        zips[data['date']] = b; days = [data['date']]
+        log('Рецептите или продуктите са променени – изчислявам наново цените към', data['date'])
     if not days:
         log('Няма нови цени. Нищо не е променено.'); return
 
@@ -104,7 +115,8 @@ def main():
     for day in days:                                         # a broken archive is skipped, the others still count
         try: loaded[day] = load(zips[day])
         except BaseException as e: log(day, 'архивът не може да се прочете, прескачам го:', e); continue
-        log(day, len(loaded[day]), 'реда за двата града, нови промоции:', promo_step(day, loaded[day], ps))
+        if day in ps['days']: log(day, len(loaded[day]), 'реда за двата града (промоциите вече са отчетени)')
+        else: log(day, len(loaded[day]), 'реда за двата града, нови промоции:', promo_step(day, loaded[day], ps))
     if not loaded: raise SystemExit('Нито един от новите архиви не може да се прочете.')
     seen0 = dict(seen)
     py = sys.executable
@@ -161,6 +173,7 @@ def main():
     # state for the next run, only when everything passed
     json.dump(ps, open(psf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     json.dump(seen, open(seenf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    open(codef, 'w').write(code)
     swf = os.path.join(ROOT, 'sw.js'); sw = open(swf, encoding='utf-8').read()
     import re
     sw = re.sub(r"const VERSION = '[^']*';", f"const VERSION = 'auto-{day}';", sw)

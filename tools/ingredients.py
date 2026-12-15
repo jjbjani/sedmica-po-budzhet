@@ -150,6 +150,9 @@ ing('mayonnaise', 'Майонеза', ('manual', 6.00), 'kg', 670, 1, 3, 73, 'eg
 ing('ketchup', 'Кетчуп', ('manual', 4.50), 'kg', 110, 1.5, 25, 0.2)
 ing('mustard', 'Горчица', ('manual', 5.00), 'kg', 90, 5, 6, 5, 'mustard')
 ing('pickles', 'Кисели краставички', ('manual', 3.65), 'kg', 15, 0.5, 2, 0.2)
+ing('raisins', 'Стафиди', ('manual', 9.00), 'kg', 300, 3, 79, 0.5)
+ing('cinnamon', 'Канела', ('manual', 30.00), 'kg', 0, 0, 0, 0)
+ing('corn_flour', 'Царевично брашно', ('manual', 1.30), 'kg', 350, 5, 75, 2)
 
 # where a hand-entered price comes from (checked 12.2026)
 REF = {
@@ -167,6 +170,8 @@ REF = {
   'semolina': 'T Market online, София Мел 500 г — 0,89 €', 'starch': 'taraba.bg, 60 г — 0,24 €', 'vanilla': 'zasiti.bg, Dr. Oetker 8 г — 0,13 €', 'powdered_sugar': 'T Market online, 500 г — 1,12 €',
   'cocoa': 'eBag, Dr. Oetker 100 г — 2,22 €', 'rum_essence': 'Gladen.bg, Dr. Oetker 4 ампули (8 г) — 0,99 €', 'thyme': 'Мон Марше, Сигалу 15 г — 1,59 €',
   'bouillon': 'T Market online, Maggi 120 г — 1,41 €', 'mayonnaise': 'Олинеза 250 г — 2,09 € до Hellmann\'s 405 мл — 5,47 €', 'ketchup': 'Олинеза 500 г — 1,89 € до Heinz 342 г — 2,30 €',
+  'raisins': 'приблизителна оценка, ~1,80 € за 200 г (не е в данните на веригите)', 'cinnamon': 'приблизителна оценка, ~0,60 € за 20 г',
+  'corn_flour': 'приблизителна оценка, ~1,30 € за 1 кг (София мел, Мелко)',
   'mustard': 'Hellmann\'s 250–500 г — от 1,98 € (Skroutz)', 'pickles': 'T Market online, Renk 370 мл — 1,35 €',
 }
 ALLERGEN = {'gluten': 'глутен', 'dairy': 'мляко', 'egg': 'яйца', 'fish': 'риба', 'nuts': 'ядки', 'soy': 'соя'}

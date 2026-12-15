@@ -75,11 +75,11 @@ r('chicken_soup', 'Пилешка супа', 'main', 'българска', 50, [
   ['Сварете филето 25 мин. в 2 л вода, извадете и накъсайте.',
    'Добавете в бульона морков, лук и фиде/макарони, варете 10 мин. Върнете месото.',
    'Застройте с яйце, кисело мляко и лимонов сок. Поръсете с магданоз. Поднесете с хляб.'])
-r('potato_stew', 'Картофена яхния', 'main', 'българска', 45, ['stove'], True, 3,
-  {'potato': 1.2, 'onion': .2, 'carrot': .15, 'tom_can': .4, 'oil': .06, 'paprika': .005, 'parsley': .02, 'bay': .001},
+r('potato_stew', 'Постна картофена яхния', 'main', 'българска', 45, ['stove'], True, 3,
+  {'potato': 1.2, 'onion': .2, 'carrot': .15, 'tom_can': .4, 'oil': .06, 'paprika': .005, 'parsley': .02, 'bay': .001, 'mint': .003},
   ['Запържете лука и моркова, добавете червения пипер.',
    'Добавете картофите, доматите, дафинов лист и 700 мл вода.',
-   'Варете 30 мин. до омекване. Поръсете с магданоз.'])
+   'Варете 30 мин. до омекване. Накрая добавете джоджена и поръсете с магданоз.'])
 r('guvech', 'Гювеч със свинско', 'main', 'българска', 100, ['oven'], False, 3,
   {'pork_stew': .6, 'potato': .8, 'pepper': .3, 'tomato': .4, 'onion': .2, 'oil': .06, 'paprika': .005, 'savory': .003},
   ['Нарежете месото и зеленчуците на едри парчета.',
@@ -208,12 +208,13 @@ r('fest_stuffed_chicken', 'Пиле, пълнено с ориз и гъби', 'm
    'Наредете с картофите в тава с 300 мл вода и печете 80 мин. на 190 °C.'])
 exec(open(_os.path.join(T, 'recipes_more.py'), encoding='utf-8').read())   # v0.2 additions
 exec(open(_os.path.join(T, 'recipes_v03.py'), encoding='utf-8').read())    # v0.3 additions
+exec(open(_os.path.join(T, 'recipes_v04.py'), encoding='utf-8').read())    # v0.4 additions
 FESTIVE = NEW_FESTIVE | {'fest_bream', 'fest_trout', 'fest_veal', 'fest_tenderloin', 'fest_lamb', 'fest_stuffed_chicken'}
 
 # appliance that can stand in for another in a given recipe (same result, other device)
 ALT = {'meatballs': {'oven': 'airfryer'}, 'mackerel': {'oven': 'airfryer'}, 'pork_neck_potato': {'oven': 'airfryer'},
        'af_drumsticks': {'airfryer': 'oven'}, 'af_chicken_skewers': {'airfryer': 'oven'}, 'banitsa': {}, 'guvech': {}}
-ALT.update(NEW_ALT); ALT.update(V03_ALT)
+ALT.update(NEW_ALT); ALT.update(V03_ALT); SERVES.update(V04_SERVES)
 for _r in R:
     _r['alt'] = ALT.get(_r['id'], {})
     _r['fest'] = _r['id'] in FESTIVE
