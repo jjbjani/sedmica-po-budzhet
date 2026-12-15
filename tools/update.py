@@ -100,45 +100,63 @@ def main():
     if not days:
         log('Няма нови цени. Нищо не е променено.'); return
 
-    df = None
-    for day in days:
-        df = load(zips[day])
-        for c in SHORT:
-            if c in set(df.chain): seen[c] = day
-        log(day, len(df), 'реда за двата града, нови промоции:', promo_step(day, df, ps))
-    day = days[-1]
-
-    # a chain missing from the newest archive keeps its last known prices (and the app shows the date):
-    # its rows are taken again from the archive of the last day it was there (kolkostruva keeps old archives)
-    have = set(df.chain)
-    asof = {}
-    old = {}
-    for c in SHORT:
-        if c in have or c not in seen: continue
-        d0 = seen[c]
-        if d0 not in old:
-            b = zips.get(d0) or download(d0)
-            if b is None: log('  няма архив', d0, 'за', SHORT[c]); continue
-            old[d0] = load(b)
-        rows = old[d0][old[d0].chain == c]
-        if rows.empty: continue
-        df = pd.concat([df, rows], ignore_index=True); asof[SHORT[c]] = d0
-        log('  няма данни за', SHORT[c], '- остават цените към', d0)
-    json.dump(asof, open(os.path.join(W, 'asof.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-
-    df.to_pickle(os.path.join(W, 'all.pkl'))
-    json.dump(ps, open(os.path.join(W, 'promo_since.json'), 'w', encoding='utf-8'), ensure_ascii=False)
-    shutil.copy(os.path.join(ROOT, 'data.json'), os.path.join(W, 'data_before.json'))
+    loaded = {}
+    for day in days:                                         # a broken archive is skipped, the others still count
+        try: loaded[day] = load(zips[day])
+        except BaseException as e: log(day, 'архивът не може да се прочете, прескачам го:', e); continue
+        log(day, len(loaded[day]), 'реда за двата града, нови промоции:', promo_step(day, loaded[day], ps))
+    if not loaded: raise SystemExit('Нито един от новите архиви не може да се прочете.')
+    seen0 = dict(seen)
     py = sys.executable
-    for city in sorted(CITIES): run(py, 'prices.py', city)
-    for city in sorted(CITIES): run(py, 'validate.py', city)
-    log(run(py, 'export.py').strip().splitlines()[-1])
-    try:
-        run('node', 'audit_dump.js')
-        log(run(py, 'audit.py').strip().splitlines()[0])        # "0 problems", else it stops
-    except SystemExit:
-        shutil.copy(os.path.join(W, 'data_before.json'), os.path.join(ROOT, 'data.json'))
-        raise SystemExit('Проверката на сметките намери грешки. data.json е върнат към предишния.')
+    shutil.copy(os.path.join(ROOT, 'data.json'), os.path.join(W, 'data_before.json'))
+    json.dump(ps, open(os.path.join(W, 'promo_since.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+
+    def build(day):
+        """data.json with the prices of `day`; False (and data.json untouched) if any check fails."""
+        nonlocal seen
+        seen = dict(seen0)
+        for d, x in loaded.items():
+            if d <= day:
+                for c in SHORT:
+                    if c in set(x.chain): seen[c] = d
+        df = loaded[day]
+        # a chain missing from this archive keeps its last known prices (and the app shows the date):
+        # its rows are taken again from the archive of the last day it was there (kolkostruva keeps old archives)
+        have = set(df.chain); asof = {}; old = {}
+        for c in SHORT:
+            if c in have or c not in seen: continue
+            d0 = seen[c]
+            if d0 not in old:
+                b = loaded.get(d0)
+                if b is None:
+                    z = zips.get(d0) or download(d0)
+                    if z is None: log('  няма архив', d0, 'за', SHORT[c]); continue
+                    b = load(z)
+                old[d0] = b
+            rows = old[d0][old[d0].chain == c]
+            if rows.empty: continue
+            df = pd.concat([df, rows], ignore_index=True); asof[SHORT[c]] = d0
+            log('  няма данни за', SHORT[c], '- остават цените към', d0)
+        json.dump(asof, open(os.path.join(W, 'asof.json'), 'w', encoding='utf-8'), ensure_ascii=False)
+        df.to_pickle(os.path.join(W, 'all.pkl'))
+        open(os.path.join(W, 'day.txt'), 'w').write(day)
+        try:
+            for city in sorted(CITIES): run(py, 'prices.py', city)
+            for city in sorted(CITIES): run(py, 'validate.py', city)
+            log(run(py, 'export.py').strip().splitlines()[-1])
+            run('node', 'audit_dump.js')
+            log(run(py, 'audit.py').strip().splitlines()[0])    # "0 problems", else it stops
+            return True
+        except SystemExit as e:
+            log('  проверката не мина за', day, '-', e)
+            shutil.copy(os.path.join(W, 'data_before.json'), os.path.join(ROOT, 'data.json'))
+            return False
+
+    # newest day first; if its data fails the checks, the day before it is published instead
+    day = next((d for d in sorted(loaded, reverse=True) if build(d)), None)
+    if day is None:
+        raise SystemExit('Проверката на сметките не мина за нито един нов ден. data.json не е променян.')
+    if day != max(loaded): log('ВНИМАНИЕ: денят', max(loaded), 'не мина проверката; публикувани са цените към', day)
 
     # state for the next run, only when everything passed
     json.dump(ps, open(psf, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))

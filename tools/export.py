@@ -23,7 +23,8 @@ for k in I:
     GROUP[k] = g
 
 PS = json.load(open(_os.path.join(W, 'promo_since.json')))
-out = dict(date=PS['days'][-1], days=PS['days'], ingredients={}, recipes=[], cities={}, subs=SUBS, allergen=ALLERGEN)
+_DAY = open(_os.path.join(W, 'day.txt')).read().strip() if _os.path.exists(_os.path.join(W, 'day.txt')) else PS['days'][-1]   # the day being published
+out = dict(date=_DAY, days=[d for d in PS['days'] if d <= _DAY], ingredients={}, recipes=[], cities={}, subs=SUBS, allergen=ALLERGEN)
 for k, d in I.items():
     from ingredients import REF
     out['ingredients'][k] = dict(ref=REF.get(k), n=d['name'], u=d['unit'], g=GROUP[k], manual=d['src'][1] if d['src'][0] == 'manual' else None,
