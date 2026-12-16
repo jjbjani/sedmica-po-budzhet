@@ -1,1 +1,12 @@
-{}
+{
+"bean_soup": "img/dishes/bean_soup.jpg?v=aba433ed",
+"bean_stew": "img/dishes/bean_stew.jpg?v=986de600",
+"bulgur_chicken": "img/dishes/bulgur_chicken.jpg?v=e97384aa",
+"chicken_soup": "img/dishes/chicken_soup.jpg?v=6a991b2a",
+"fest_lamb": "img/dishes/fest_lamb.jpg?v=8b37dc0c",
+"guvech": "img/dishes/guvech.jpg?v=dccbb784",
+"leek_banitsa": "img/dishes/leek_banitsa.jpg?v=f1b42d64",
+"moussaka": "img/dishes/moussaka.jpg?v=2722ae35",
+"mushroom_rice": "img/dishes/mushroom_rice.jpg?v=4deef4cf",
+"shopska": "img/dishes/shopska.jpg?v=36700931"
+}
