@@ -39,7 +39,7 @@ jobs:
 
       - name: Записване, ако има нови цени
         run: |
-          if git diff --quiet; then
+          if [ -z "$(git status --porcelain data.json sw.js tools/state img/dishes)" ]; then
             echo "Няма промени."
             exit 0
           fi
