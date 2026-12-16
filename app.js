@@ -491,7 +491,8 @@ function openRecipe(i, rid) {
   const r = rid ? D.recipes[ridx(rid)] : D.recipes[res.meals[i].recipe], m = rid ? { cookFor: r.sv || 4 } : res.meals[i];
   const f = Planner.recipeFacts(D, r), k = m.cookFor / (r.sv || 4), fav = favList().includes(r.id), cn = favCounts()[r.id] || 0;
   const q = (id, v) => { const u = D.ingredients[id].u, x = v * k; return u === 'pc' ? Math.ceil(x) + ' бр.' : Math.round(x * 1000) + (u === 'l' ? ' мл' : ' г'); };
-  $('#dlgb').innerHTML = `<h2 id="dlgt">${esc(r.n)}</h2>
+  const ph = PHOTOS[r.id];
+  $('#dlgb').innerHTML = `${ph ? `<img class="rph" src="${esc(ph)}" alt="${esc(r.n)}" width="900" height="675" decoding="async" onerror="this.remove()">` : ''}<h2 id="dlgt">${esc(r.n)}</h2>
     <div class="facts"><span>${r.t} мин.</span><span>${esc(r.cu)} кухня</span><span>${Math.round(f.kcal)} kcal · ${Math.round(f.p)} г протеин на порция</span></div>
     <p><button class="btn ${fav ? '' : 'ghost'} sm" type="button" data-fav="${esc(r.id)}" aria-pressed="${fav}">${fav ? '♥ В любими' : '♡ Добави в любими'}</button> <span class="hint">потвърдена ${cn} ${cn === 1 ? 'път' : 'пъти'}</span></p>
     ${Object.keys(r.alt || {}).length ? `<p class="hint">Може да се приготви и с ${Object.entries(r.alt).map(([a, b]) => b.map(x => APN[x]).join(' или ') + ' вместо ' + APN[a]).join('; ')}.</p>` : ''}
@@ -737,6 +738,9 @@ function buyAgain(id) {
   save(); reprice();
 }
 
+// photos of dishes (img/dishes/list.json, written by the price robot); none yet = no photos
+let PHOTOS = {};
+fetch('img/dishes/list.json').then(r => r.ok ? r.json() : {}).then(p => { PHOTOS = p || {}; }).catch(() => {});
 fetch('data.json').then(r => r.json()).then(d => {
   D = d; wire();
   const st = loadState(); run(st ? 'restore' : 'keep', st || {});
